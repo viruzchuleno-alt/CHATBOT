@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Etéreo Dentist | Clínica Dental · Providencia, Santiago</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<!-- Chat widget CSS propio — sin dependencias externas -->
+<style>
+#etereo-chat-btn {
+  position: fixed; bottom: 28px; right: 28px; z-index: 9999;
+  width: 58px; height: 58px; border-radius: 50%;
+  background: #4a9fa5; border: none; cursor: pointer;
+  box-shadow: 0 6px 24px rgba(74,159,165,.45);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; transition: transform .25s, box-shadow .25s;
+}
+#etereo-chat-btn:hover { transform: scale(1.08); box-shadow: 0 10px 32px rgba(74,159,165,.55); }
+#etereo-chat-btn .badge {
+  position: absolute; top: -2px; right: -2px;
+  width: 14px; height: 14px; background: #4ade80; border-radius: 50%;
+  border: 2px solid white;
+}
+
+#etereo-chat-window {
+  position: fixed; bottom: 100px; right: 28px; z-index: 9998;
+  width: 360px; height: 520px; border-radius: 20px;
+  background: #ffffff; box-shadow: 0 20px 60px rgba(0,0,0,.18);
+  display: none; flex-direction: column; overflow: hidden;
+  font-family: 'Inter', -apple-system, sans-serif;
+  border: 1px solid #e0e8ea;
+}
+#etereo-chat-window.open { display: flex; animation: slideUp .25s ease; }
+@keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+#chat-header {
+  background: #111d2b; padding: 18px 20px;
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+}
+#chat-header-icon {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: #4a9fa5; display: flex; align-items: center; justify-content: center; font-size: 18px;
+}
+#chat-header-info strong { display: block; color: white; font-size: 14px; font-weight: 600; }
+#chat-header-info span { font-size: 12px; color: rgba(255,255,255,.45); }
+#chat-close {
+  margin-left: auto; background: none; border: none;
+  color: rgba(255,255,255,.4); font-size: 20px; cursor: pointer;
+  padding: 4px; line-height: 1; transition: color .2s;
+}
+#chat-close:hover { color: white; }
+
+#chat-messages {
+  flex: 1; overflow-y: auto; padding: 16px;
+  display: flex; flex-direction: column; gap: 10px;
+  scroll-behavior: smooth;
+}
+#chat-messages::-webkit-scrollbar { width: 4px; }
+#chat-messages::-webkit-scrollbar-thumb { background: #e0e8ea; border-radius: 2px; }
+
+.chat-msg {
+  max-width: 82%; padding: 11px 14px; border-radius: 14px;
+  font-size: 14px; line-height: 1.55; word-break: break-word;
+}
+.chat-msg.bot {
+  background: #f0f5f6; color: #1a2535; border-bottom-left-radius: 4px; align-self: flex-start;
+}
+.chat-msg.user {
+  background: #4a9fa5; color: white; border-bottom-right-radius: 4px; align-self: flex-end;
+}
+.chat-msg.typing { background: #f0f5f6; align-self: flex-start; }
+.typing-dots { display: flex; gap: 4px; align-items: center; padding: 2px 0; }
+.typing-dots span {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #98a4b0; animation: dot 1.2s ease-in-out infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: .2s; }
+.typing-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+#chat-input-area {
+  padding: 14px 16px; border-top: 1px solid #e0e8ea;
+  display: flex; gap: 10px; align-items: center; flex-shrink: 0;
+  background: white;
+}
+#chat-input {
+  flex: 1; border: 1px solid #e0e8ea; border-radius: 10px;
+  padding: 10px 14px; font-size: 14px; font-family: inherit;
+  outline: none; resize: none; line-height: 1.4;
+  transition: border-color .2s; background: white; color: #1a2535;
+  box-sizing: border-box;
+}
+#chat-input:focus { border-color: #4a9fa5; }
+#chat-input::placeholder { color: #98a4b0; }
+#chat-send {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: #4a9fa5; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: background .2s, transform .2s;
+}
+#chat-send:hover:not(:disabled) { background: #3a8a90; transform: scale(1.05); }
+#chat-send:disabled { opacity: .5; cursor: not-allowed; }
+#chat-send svg { width: 16px; height: 16px; fill: white; }
+
+@media(max-width:420px) {
+  #etereo-chat-window { width: calc(100vw - 20px); right: 10px; bottom: 90px; }
+  #etereo-chat-btn   { right: 16px; bottom: 16px; }
+}
+</style>
+<style>
+/* ── Reset SOLO para .site — nunca toca el chat de n8n ── */
+.site *, .site *::before, .site *::after {
+  box-sizing: border-box; margin: 0; padding: 0;
+}
+
+html { font-size: 16px; }
+body { background: #f9fafa; font-family: 'Inter', -apple-system, sans-serif; }
+
+/* ── Variables ── */
+.site {
+  --teal:    #4a9fa5;
+  --teal2:   #3a8a90;
+  --tdim:    rgba(74,159,165,.08);
+  --tbd:     rgba(74,159,165,.20);
+  --dark:    #111d2b;
+  --bg:      #f9fafa;
+  --bg2:     #eef3f4;
+  --white:   #ffffff;
+  --text:    #1a2535;
+  --text2:   #5a6878;
+  --text3:   #98a4b0;
+  --border:  #e0e8ea;
+  --f1:      'Cormorant Garamond', Georgia, serif;
+  --f2:      'Inter', -apple-system, sans-serif;
+  --mw:      1160px;
+  --ease:    cubic-bezier(.4,0,.2,1);
+}
+
+.site {
+  color: var(--text);
+  overflow-x: hidden;
+  line-height: 1;
+}
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--teal); border-radius: 2px; }
+
+.site a { text-decoration: none; color: inherit; }
+.site ul { list-style: none; }
+.site img { max-width: 100%; display: block; }
+
+/* ── Layout ── */
+.wrap { max-width: var(--mw); margin: 0 auto; padding: 0 40px; }
+.section { padding: 120px 0; }
+.bg-white { background: var(--white); }
+.bg-alt   { background: var(--bg2); }
+.bg-dark  { background: var(--dark); }
+
+/* ── Reveal ── */
+.reveal      { opacity: 0; transform: translateY(24px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+.reveal-l    { opacity: 0; transform: translateX(-24px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+.reveal-r    { opacity: 0; transform: translateX(24px);  transition: opacity .6s var(--ease), transform .6s var(--ease); }
+.on          { opacity: 1 !important; transform: none !important; }
+.d1{transition-delay:.08s}.d2{transition-delay:.16s}.d3{transition-delay:.24s}
+.d4{transition-delay:.32s}.d5{transition-delay:.40s}.d6{transition-delay:.48s}
+
+/* ── Eyebrow ── */
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 12px;
+  font-size: 11px; font-weight: 600; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--teal); margin-bottom: 20px;
+}
+.eyebrow::before { content: ''; width: 24px; height: 1px; background: currentColor; }
+.light { color: rgba(74,159,165,.8); }
+.light::before { background: rgba(74,159,165,.8); }
+
+/* ── Headings ── */
+.h2 {
+  font-family: var(--f1); font-size: clamp(38px, 4.5vw, 56px);
+  font-weight: 400; line-height: 1.1; color: var(--text);
+}
+.h2 em { font-style: italic; color: var(--teal); }
+.h2-w { color: white; }
+.lead { font-size: 17px; line-height: 1.8; color: var(--text2); margin-top: 18px; max-width: 540px; }
+.lead-w { color: rgba(255,255,255,.45); }
+
+/* ── Button ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 14px 30px; border-radius: 50px; border: none;
+  font-size: 13px; font-weight: 600; letter-spacing: .04em;
+  cursor: pointer; transition: all .28s var(--ease); font-family: var(--f2);
+}
+.btn-primary  { background: var(--teal); color: white; }
+.btn-primary:hover { background: var(--teal2); transform: translateY(-2px); box-shadow: 0 10px 28px rgba(74,159,165,.32); }
+.btn-ghost { background: transparent; color: white; border: 1.5px solid rgba(255,255,255,.3); }
+.btn-ghost:hover { border-color: var(--teal); color: var(--teal); transform: translateY(-2px); }
+
+/* ════════════════════════════════════
+   NAV
+════════════════════════════════════ */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: 22px 0; transition: all .35s var(--ease);
+}
+.nav.up {
+  background: rgba(249,250,250,.95); backdrop-filter: blur(16px);
+  padding: 14px 0; box-shadow: 0 1px 0 var(--border);
+}
+.nav-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  max-width: var(--mw); margin: 0 auto; padding: 0 40px;
+}
+/* Logo */
+.logo { display: flex; align-items: center; gap: 10px; color: white; transition: color .3s; }
+.nav.up .logo { color: var(--text); }
+.logo-icon { width: 28px; height: 28px; }
+.logo-name { font-family: var(--f1); font-size: 20px; font-weight: 400; }
+.logo-name em { font-style: italic; color: var(--teal); }
+/* Links */
+.nav-links { display: flex; align-items: center; gap: 32px; }
+.nav-links a {
+  font-size: 13px; font-weight: 500; color: rgba(255,255,255,.75);
+  letter-spacing: .03em; transition: color .25s;
+}
+.nav.up .nav-links a { color: var(--text2); }
+.nav-links a:hover { color: var(--teal) !important; }
+.nav-cta-link {
+  background: var(--teal); color: white !important;
+  padding: 9px 20px; border-radius: 50px;
+  font-weight: 600 !important;
+}
+.nav-cta-link:hover { background: var(--teal2); }
+.burger { display: none; flex-direction: column; gap: 5px; cursor: pointer; background: none; border: none; padding: 0; }
+.burger span { display: block; width: 20px; height: 1.5px; background: white; transition: background .3s; }
+.nav.up .burger span { background: var(--text); }
+
+/* ════════════════════════════════════
+   HERO
+════════════════════════════════════ */
+.hero {
+  min-height: 100vh; background: var(--dark);
+  display: flex; align-items: center;
+  position: relative; overflow: hidden;
+}
+.hero-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 50% 60% at 80% 40%, rgba(74,159,165,.14) 0%, transparent 60%),
+    radial-gradient(ellipse 30% 40% at 10% 80%, rgba(74,159,165,.07) 0%, transparent 55%);
+}
+/* Círculos decorativos sutiles */
+.hero-circle {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(74,159,165,.12);
+  right: -60px; top: 50%; transform: translateY(-50%);
+  pointer-events: none;
+}
+.c1 { width: 340px; height: 340px; }
+.c2 { width: 520px; height: 520px; border-color: rgba(74,159,165,.07); }
+.c3 { width: 700px; height: 700px; border-color: rgba(74,159,165,.04); }
+
+.hero-body {
+  position: relative; z-index: 2;
+  max-width: var(--mw); margin: 0 auto;
+  padding: 140px 40px 100px;
+}
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(74,159,165,.1); border: 1px solid rgba(74,159,165,.2);
+  padding: 6px 16px; border-radius: 50px; margin-bottom: 36px;
+  font-size: 12px; color: var(--teal); font-weight: 500; letter-spacing: .06em;
+}
+.hero-tag::before { content: '●'; font-size: 7px; animation: blink 2.2s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.25} }
+.hero-title {
+  font-family: var(--f1); font-size: clamp(60px, 8vw, 100px);
+  font-weight: 300; line-height: 1.0; letter-spacing: -.02em;
+  color: white; margin-bottom: 28px;
+}
+.hero-title em { font-style: italic; color: var(--teal); display: block; }
+.hero-sub {
+  font-size: 17px; line-height: 1.8; color: rgba(255,255,255,.42);
+  max-width: 460px; margin-bottom: 44px;
+}
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 64px; }
+.hero-stats {
+  display: flex; gap: 48px; flex-wrap: wrap;
+  padding-top: 40px; border-top: 1px solid rgba(255,255,255,.07);
+}
+.hstat strong {
+  display: block; font-family: var(--f1); font-size: 36px;
+  font-weight: 500; color: white; line-height: 1;
+}
+.hstat span { font-size: 12px; color: rgba(255,255,255,.3); margin-top: 6px; display: block; letter-spacing: .04em; }
+.scroll-hint {
+  position: absolute; bottom: 36px; left: 40px;
+  display: flex; align-items: center; gap: 12px;
+  color: rgba(255,255,255,.2); font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+}
+.scroll-line { width: 40px; height: 1px; background: rgba(255,255,255,.2); }
+
+/* ════════════════════════════════════
+   NOSOTROS
+════════════════════════════════════ */
+.about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+.about-visual {
+  position: relative; height: 480px;
+  border-radius: 24px; background: var(--bg2);
+  border: 1px solid var(--border); overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+/* Fondo con patrón de puntos */
+.about-visual::before {
+  content: ''; position: absolute; inset: 0;
+  background-image: radial-gradient(var(--border) 1.5px, transparent 1.5px);
+  background-size: 28px 28px; opacity: .7;
+}
+.about-visual-center { position: relative; z-index: 1; text-align: center; }
+/* SVG diente grande */
+.big-tooth { width: 110px; opacity: .18; color: var(--teal); margin: 0 auto 0; }
+/* Badges flotantes sobre el visual */
+.about-badge {
+  position: absolute; background: white;
+  border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px 18px; box-shadow: 0 8px 24px rgba(26,37,53,.07);
+  z-index: 2;
+}
+.ab-1 { top: 10%; left: 5%;  }
+.ab-2 { top: 10%; right: 5%; }
+.ab-3 { bottom: 10%; left: 5%;  }
+.ab-4 { bottom: 10%; right: 5%; }
+.about-badge strong { display: block; font-size: 13px; font-weight: 600; color: var(--text); }
+.about-badge span   { font-size: 11px; color: var(--text3); margin-top: 1px; display: block; }
+.about-badge .ico   { font-size: 20px; margin-bottom: 6px; display: block; }
+
+.about-items { display: flex; flex-direction: column; gap: 10px; margin-top: 32px; }
+.aitem {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 18px; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--white);
+  transition: border-color .25s, box-shadow .25s;
+}
+.aitem:hover { border-color: var(--tbd); box-shadow: 0 4px 18px rgba(74,159,165,.08); }
+.aitem-icon {
+  width: 36px; height: 36px; border-radius: 9px;
+  background: var(--tdim); border: 1px solid var(--tbd);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; flex-shrink: 0;
+}
+.aitem strong { display: block; font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.aitem span   { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+/* ════════════════════════════════════
+   SERVICIOS
+════════════════════════════════════ */
+.services-head { text-align: center; margin-bottom: 60px; }
+.services-head .lead { margin: 14px auto 0; }
+.svc-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; }
+.svc-card {
+  padding: 28px; border-radius: 18px;
+  background: white; border: 1px solid var(--border);
+  transition: transform .28s var(--ease), box-shadow .28s, border-color .28s;
+}
+.svc-card:hover { transform: translateY(-5px); box-shadow: 0 16px 48px rgba(26,37,53,.08); border-color: var(--tbd); }
+.svc-ico {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: var(--tdim); border: 1px solid var(--tbd);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; margin-bottom: 18px;
+  transition: background .28s;
+}
+.svc-card:hover .svc-ico { background: var(--teal); }
+.svc-card h3 { font-family: var(--f1); font-size: 20px; font-weight: 500; margin-bottom: 10px; color: var(--text); }
+.svc-card p  { font-size: 13.5px; line-height: 1.7; color: var(--text2); }
+.svc-tag     { display: inline-block; margin-top: 14px; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
+
+/* ════════════════════════════════════
+   AGENDA
+════════════════════════════════════ */
+.citas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+.citas-steps { display: flex; flex-direction: column; margin-top: 40px; }
+.step {
+  display: flex; gap: 18px;
+  padding: 22px 0; border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.step:last-child { border-bottom: none; }
+.step-n {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid rgba(74,159,165,.5); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; color: var(--teal); margin-top: 2px;
+}
+.step strong { display: block; color: white; font-size: 15px; font-weight: 500; margin-bottom: 5px; }
+.step span   { font-size: 13px; color: rgba(255,255,255,.38); line-height: 1.65; }
+.chat-box {
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+  border-radius: 22px; padding: 40px; text-align: center;
+}
+.chat-ico {
+  width: 68px; height: 68px; border-radius: 18px;
+  background: var(--teal); display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px; box-shadow: 0 10px 36px rgba(74,159,165,.38);
+}
+.chat-box h3 { font-family: var(--f1); font-size: 26px; font-weight: 400; color: white; margin-bottom: 10px; }
+.chat-box p  { font-size: 14px; color: rgba(255,255,255,.38); line-height: 1.7; margin-bottom: 28px; }
+.chat-pills { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 28px; }
+.pill {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; color: rgba(255,255,255,.45);
+  border: 1px solid rgba(255,255,255,.08); padding: 5px 12px; border-radius: 50px;
+}
+.pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; animation: blink 2s infinite; }
+.btn-chat {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 15px 32px; border-radius: 50px;
+  background: var(--teal); color: white; font-size: 14px; font-weight: 600;
+  cursor: pointer; border: none; font-family: var(--f2);
+  transition: all .28s var(--ease); box-shadow: 0 6px 24px rgba(74,159,165,.3);
+}
+.btn-chat:hover { background: var(--teal2); transform: translateY(-2px); }
+
+/* ════════════════════════════════════
+   HORARIOS
+════════════════════════════════════ */
+.hstrip { background: var(--teal); padding: 24px 0; }
+.hstrip-inner { display: flex; align-items: center; justify-content: center; gap: 36px; flex-wrap: wrap; }
+.hi { display: flex; align-items: center; gap: 10px; color: white; font-size: 14px; }
+.hi strong { font-weight: 600; }
+.hsep { color: rgba(255,255,255,.3); }
+
+/* ════════════════════════════════════
+   CONTACTO
+════════════════════════════════════ */
+.contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start; }
+.contact-items { display: flex; flex-direction: column; gap: 10px; margin-top: 32px; }
+.citem {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 18px; border-radius: 12px;
+  border: 1px solid var(--border); background: white;
+  transition: border-color .25s;
+}
+.citem:hover { border-color: var(--tbd); }
+.citem-ico {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--tdim); border: 1px solid var(--tbd);
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.citem strong { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--text3); margin-bottom: 2px; }
+.citem a, .citem span { font-size: 14px; color: var(--text); font-weight: 500; }
+.citem a:hover { color: var(--teal); }
+/* Mapa CSS */
+.map-box {
+  border-radius: 18px; border: 1px solid var(--border);
+  height: 380px; background: var(--bg2); position: relative;
+  overflow: hidden; display: flex; align-items: center; justify-content: center;
+}
+.map-grid-bg {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+.map-street { position: absolute; background: rgba(255,255,255,.7); }
+.sh { height: 3px; left: 0; right: 0; }
+.sv { width: 3px; top: 0; bottom: 0; }
+.map-pin-wrap { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.map-pin-ico {
+  width: 46px; height: 46px; border-radius: 50%;
+  background: var(--teal); display: flex; align-items: center; justify-content: center;
+  font-size: 20px; box-shadow: 0 8px 20px rgba(74,159,165,.4);
+  animation: bounce 2.2s ease-in-out infinite;
+}
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+.map-shadow { width: 20px; height: 5px; border-radius: 50%; background: rgba(74,159,165,.2); animation: shade 2.2s ease-in-out infinite; }
+@keyframes shade { 0%,100%{transform:scale(1)} 50%{transform:scale(.65);opacity:.15} }
+.map-label {
+  background: white; border-radius: 10px; padding: 10px 16px;
+  box-shadow: 0 4px 16px rgba(26,37,53,.1); text-align: center;
+  border: 1px solid var(--border); margin-top: 6px;
+}
+.map-label strong { display: block; font-size: 13px; font-weight: 600; }
+.map-label span   { font-size: 11px; color: var(--text3); }
+
+/* ════════════════════════════════════
+   FOOTER
+════════════════════════════════════ */
+.footer { background: var(--dark); padding: 48px 0 24px; }
+.footer-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 24px; flex-wrap: wrap; margin-bottom: 32px;
+}
+.footer-logo { display: flex; align-items: center; gap: 9px; }
+.footer-logo .logo-name { color: white; font-size: 18px; }
+.footer-links { display: flex; gap: 24px; }
+.footer-links a { font-size: 13px; color: rgba(255,255,255,.3); transition: color .25s; }
+.footer-links a:hover { color: var(--teal); }
+.footer-social { display: flex; gap: 10px; }
+.soc {
+  width: 36px; height: 36px; border-radius: 9px;
+  border: 1px solid rgba(255,255,255,.1);
+  display: flex; align-items: center; justify-content: center;
+  color: rgba(255,255,255,.4); font-size: 15px; transition: all .25s;
+}
+.soc:hover { border-color: var(--teal); color: var(--teal); transform: translateY(-2px); }
+.footer-bottom {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+  padding-top: 20px; border-top: 1px solid rgba(255,255,255,.07);
+}
+.footer-bottom p { font-size: 12px; color: rgba(255,255,255,.2); }
+
+/* ════════════════════════════════════
+   RESPONSIVE
+════════════════════════════════════ */
+@media(max-width:860px){
+  .about-grid,.citas-grid,.contact-grid { grid-template-columns:1fr; gap:48px; }
+  .svc-grid { grid-template-columns:repeat(2,1fr); }
+  .nav-links { display:none; }
+  .burger { display:flex; }
+  .hero-stats { gap:28px; }
+}
+@media(max-width:540px){
+  .svc-grid { grid-template-columns:1fr; }
+  .hero-actions,.footer-row { flex-direction:column; align-items:flex-start; }
+  .wrap { padding:0 20px; }
+  .hero-body { padding-left:20px; padding-right:20px; }
+}
+</style>
+</head>
+<body>
+<div class="site">
+
+<!-- NAV -->
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="#inicio" class="logo">
+      <svg class="logo-icon" viewBox="0 0 40 44" fill="none">
+        <path d="M20 3C14.5 3 10 7.5 10 13C10 16 10.8 18.5 12 21L14.5 38.5C14.8 39.6 15.8 40.5 17 40.5C18.2 40.5 19.1 39.6 19.3 38.5L19.6 30.5C19.7 29 19.9 28 20 28C20.1 28 20.3 29 20.4 30.5L20.7 38.5C20.9 39.6 21.8 40.5 23 40.5C24.2 40.5 25.2 39.6 25.5 38.5L28 21C29.2 18.5 30 16 30 13C30 7.5 25.5 3 20 3Z" fill="#4a9fa5" opacity=".9"/>
+        <path d="M15 8.5C13.5 10 12.5 11.5 12.5 13.5" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity=".45"/>
+      </svg>
+      <span class="logo-name">Etéreo <em>Dentist</em></span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#nosotros">Nosotros</a></li>
+      <li><a href="#servicios">Servicios</a></li>
+      <li><a href="#contacto">Contacto</a></li>
+      <li><a href="#citas" class="nav-cta-link">Agendar cita</a></li>
+    </ul>
+    <button class="burger" id="burger" aria-label="Menú">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="inicio">
+  <div class="hero-glow"></div>
+  <div class="hero-circle c1"></div>
+  <div class="hero-circle c2"></div>
+  <div class="hero-circle c3"></div>
+  <div class="hero-body">
+    <div class="hero-tag">Clínica dental · Providencia · Metro Manuel Montt</div>
+    <h1 class="hero-title">Tu sonrisa,<em>rediseñada.</em></h1>
+    <p class="hero-sub">Ortodoncia, implantes y estética dental. Atención 100% transparente, sin cobros extra.</p>
+    <div class="hero-actions">
+      <a href="#citas" class="btn btn-primary">Agendar cita online ↗</a>
+      <a href="#servicios" class="btn btn-ghost">Ver servicios</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hstat"><strong>6</strong><span>Especialidades</span></div>
+      <div class="hstat"><strong>50'</strong><span>Por cita</span></div>
+      <div class="hstat"><strong>24/7</strong><span>Agenda online</span></div>
+      <div class="hstat"><strong>MINSAL</strong><span>Certificada</span></div>
+    </div>
+  </div>
+  <div class="scroll-hint"><div class="scroll-line"></div><span>scroll</span></div>
+</section>
+
+<!-- NOSOTROS -->
+<section class="section bg-white" id="nosotros">
+  <div class="wrap">
+    <div class="about-grid">
+      <div class="reveal-l">
+        <div class="about-visual">
+          <div class="about-visual::before"></div>
+          <svg class="big-tooth" viewBox="0 0 40 44" fill="currentColor">
+            <path d="M20 3C14.5 3 10 7.5 10 13C10 16 10.8 18.5 12 21L14.5 38.5C14.8 39.6 15.8 40.5 17 40.5C18.2 40.5 19.1 39.6 19.3 38.5L19.6 30.5C19.7 29 19.9 28 20 28C20.1 28 20.3 29 20.4 30.5L20.7 38.5C20.9 39.6 21.8 40.5 23 40.5C24.2 40.5 25.2 39.6 25.5 38.5L28 21C29.2 18.5 30 16 30 13C30 7.5 25.5 3 20 3Z"/>
+          </svg>
+          <div class="about-badge ab-1"><span class="ico">🦷</span><strong>Ortodoncia</strong><span>Brackets & alineadores</span></div>
+          <div class="about-badge ab-2"><span class="ico">🔬</span><strong>Implantes</strong><span>Carga inmediata</span></div>
+          <div class="about-badge ab-3"><span class="ico">✨</span><strong>Estética</strong><span>Diseño de sonrisa</span></div>
+          <div class="about-badge ab-4"><span class="ico">👶</span><strong>Pediátrica</strong><span>Atención infantil</span></div>
+        </div>
+      </div>
+      <div class="reveal-r">
+        <span class="eyebrow">Quiénes somos</span>
+        <h2 class="h2">Cuidado dental de <em>alto estándar</em></h2>
+        <p class="lead">Somos una clínica dental en Providencia comprometida con atención de calidad, transparente y personalizada. Cada tratamiento se explica con total claridad antes de comenzar.</p>
+        <div class="about-items">
+          <div class="aitem d1 reveal">
+            <div class="aitem-icon">📍</div>
+            <div><strong>Ubicación central</strong><span>Manuel Barros Borgoño 160, Of. 701 · Metro Manuel Montt</span></div>
+          </div>
+          <div class="aitem d2 reveal">
+            <div class="aitem-icon">💎</div>
+            <div><strong>Precios transparentes</strong><span>Sin cobros extra. El precio exacto se entrega en la primera consulta.</span></div>
+          </div>
+          <div class="aitem d3 reveal">
+            <div class="aitem-icon">🏥</div>
+            <div><strong>Certificada MINSAL</strong><span>Resolución N° 2213637331. Todos los respaldos sanitarios vigentes.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICIOS -->
+<section class="section bg-alt" id="servicios">
+  <div class="wrap">
+    <div class="services-head reveal">
+      <span class="eyebrow">Especialidades</span>
+      <h2 class="h2">Nuestros <em>servicios</em></h2>
+      <p class="lead">Todo lo que necesitas en un solo lugar, con precios transparentes.</p>
+    </div>
+    <div class="svc-grid">
+      <div class="svc-card reveal d1">
+        <div class="svc-ico">🦷</div>
+        <h3>Ortodoncia</h3>
+        <p>Brackets metálicos y alineadores transparentes para una sonrisa perfectamente alineada.</p>
+        <span class="svc-tag">Brackets · Alineadores</span>
+      </div>
+      <div class="svc-card reveal d2">
+        <div class="svc-ico">🔬</div>
+        <h3>Implantes Dentales</h3>
+        <p>Implantes convencionales y tecnología Admodum con carga inmediata — resultado el mismo día.</p>
+        <span class="svc-tag">Convencional · Admodum</span>
+      </div>
+      <div class="svc-card reveal d3">
+        <div class="svc-ico">✨</div>
+        <h3>Estética Dental</h3>
+        <p>Diseño de sonrisa, blanqueamiento y carillas para elevar tu confianza.</p>
+        <span class="svc-tag">Blanqueamiento · Carillas</span>
+      </div>
+      <div class="svc-card reveal d4">
+        <div class="svc-ico">👶</div>
+        <h3>Odontopediatría</h3>
+        <p>Atención especializada para niños en un ambiente cómodo y seguro.</p>
+        <span class="svc-tag">Niños · Prevención</span>
+      </div>
+      <div class="svc-card reveal d5">
+        <div class="svc-ico">🛡️</div>
+        <h3>Limpieza y Prevención</h3>
+        <p>Profilaxis profesional y sellantes. La mejor inversión para tu salud bucal.</p>
+        <span class="svc-tag">Profilaxis · Sellantes</span>
+      </div>
+      <div class="svc-card reveal d6">
+        <div class="svc-ico">🩺</div>
+        <h3>Consulta General</h3>
+        <p>Evaluación completa, diagnóstico y plan de tratamiento personalizado.</p>
+        <span class="svc-tag">Diagnóstico · Plan dental</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AGENDA -->
+<section class="section bg-dark" id="citas">
+  <div class="wrap">
+    <div class="citas-grid">
+      <div class="reveal-l">
+        <span class="eyebrow light">Agenda inteligente</span>
+        <h2 class="h2 h2-w">Tu cita en menos de <em>2 minutos</em></h2>
+        <p class="lead lead-w">Asistente virtual disponible 24/7. Confirma disponibilidad en tiempo real y agenda sin llamadas.</p>
+        <div class="citas-steps">
+          <div class="step"><div class="step-n">1</div><div><strong>Cuéntale al asistente</strong><span>Tu nombre, día, hora preferida y motivo de la visita.</span></div></div>
+          <div class="step"><div class="step-n">2</div><div><strong>Verificación automática</strong><span>El sistema consulta disponibilidad en tiempo real.</span></div></div>
+          <div class="step"><div class="step-n">3</div><div><strong>Confirmación por email</strong><span>Recibes todos los detalles de tu cita confirmada.</span></div></div>
+        </div>
+      </div>
+      <div class="reveal-r">
+        <div class="chat-box">
+          <div class="chat-ico">
+            <svg style="width:32px;height:32px" viewBox="0 0 40 44" fill="white">
+              <path d="M20 3C14.5 3 10 7.5 10 13C10 16 10.8 18.5 12 21L14.5 38.5C14.8 39.6 15.8 40.5 17 40.5C18.2 40.5 19.1 39.6 19.3 38.5L19.6 30.5C19.7 29 19.9 28 20 28C20.1 28 20.3 29 20.4 30.5L20.7 38.5C20.9 39.6 21.8 40.5 23 40.5C24.2 40.5 25.2 39.6 25.5 38.5L28 21C29.2 18.5 30 16 30 13C30 7.5 25.5 3 20 3Z"/>
+            </svg>
+          </div>
+          <h3>Asistente Virtual</h3>
+          <p>Agenda, consulta horarios y servicios. Disponible siempre.</p>
+          <div class="chat-pills">
+            <div class="pill"><div class="pill-dot"></div>En línea</div>
+            <div class="pill">🕐 24/7</div>
+            <div class="pill">📧 Email</div>
+          </div>
+          <button class="btn-chat" id="openChat">💬 Iniciar conversación</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HORARIOS -->
+<div class="hstrip">
+  <div class="hstrip-inner">
+    <div class="hi">🕘 <span><strong>Lunes – Viernes</strong> &nbsp;9:00 – 18:00</span></div>
+    <div class="hsep">·</div>
+    <div class="hi">🕙 <span><strong>Sábados</strong> &nbsp;9:00 – 11:00</span></div>
+    <div class="hsep">·</div>
+    <div class="hi">📞 <a href="tel:+56966800326" style="color:white;font-weight:600">+56 9 6680 0326</a></div>
+  </div>
+</div>
+
+<!-- CONTACTO -->
+<section class="section bg-white" id="contacto">
+  <div class="wrap">
+    <div class="contact-grid">
+      <div class="reveal-l">
+        <span class="eyebrow">Contacto</span>
+        <h2 class="h2">Encuéntranos en <em>Providencia</em></h2>
+        <div class="contact-items">
+          <div class="citem">
+            <div class="citem-ico">📍</div>
+            <div><strong>Dirección</strong><span>Manuel Barros Borgoño 160, Of. 701 · Metro Manuel Montt</span></div>
+          </div>
+          <div class="citem">
+            <div class="citem-ico">📞</div>
+            <div><strong>Teléfono</strong><a href="tel:+56966800326">+56 9 6680 0326</a></div>
+          </div>
+          <div class="citem">
+            <div class="citem-ico">📸</div>
+            <div><strong>Instagram</strong><a href="https://instagram.com/etereo_dentist" target="_blank">@etereo_dentist</a></div>
+          </div>
+          <div class="citem">
+            <div class="citem-ico">🏥</div>
+            <div><strong>MINSAL</strong><span>Resolución N° 2213637331</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="reveal-r">
+        <div class="map-box">
+          <div class="map-grid-bg"></div>
+          <div class="map-street sh" style="top:33%"></div>
+          <div class="map-street sh" style="top:58%"></div>
+          <div class="map-street sh" style="top:72%;height:4px;opacity:.6"></div>
+          <div class="map-street sv" style="left:28%"></div>
+          <div class="map-street sv" style="left:52%;width:4px;opacity:.6"></div>
+          <div class="map-street sv" style="left:74%"></div>
+          <div class="map-pin-wrap">
+            <div class="map-pin-ico">📍</div>
+            <div class="map-shadow"></div>
+            <div class="map-label"><strong>Etéreo Dentist</strong><span>Barros Borgoño 160, Of. 701</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-row">
+      <div class="footer-logo">
+        <svg style="width:24px;height:24px" viewBox="0 0 40 44" fill="none">
+          <path d="M20 3C14.5 3 10 7.5 10 13C10 16 10.8 18.5 12 21L14.5 38.5C14.8 39.6 15.8 40.5 17 40.5C18.2 40.5 19.1 39.6 19.3 38.5L19.6 30.5C19.7 29 19.9 28 20 28C20.1 28 20.3 29 20.4 30.5L20.7 38.5C20.9 39.6 21.8 40.5 23 40.5C24.2 40.5 25.2 39.6 25.5 38.5L28 21C29.2 18.5 30 16 30 13C30 7.5 25.5 3 20 3Z" fill="#4a9fa5" opacity=".9"/>
+        </svg>
+        <span class="logo-name">Etéreo <em>Dentist</em></span>
+      </div>
+      <div class="footer-links">
+        <a href="#nosotros">Nosotros</a>
+        <a href="#servicios">Servicios</a>
+        <a href="#citas">Agenda</a>
+        <a href="#contacto">Contacto</a>
+      </div>
+      <div class="footer-social">
+        <a href="https://instagram.com/etereo_dentist" target="_blank" class="soc">📸</a>
+        <a href="tel:+56966800326" class="soc">📞</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 Etéreo Dentist. Todos los derechos reservados.</p>
+      <p>Resolución MINSAL N° 2213637331</p>
+    </div>
+  </div>
+</footer>
+
+</div><!-- /site -->
+
+<script>
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => nav.classList.toggle('up', scrollY > 50), { passive: true });
+
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); obs.unobserve(e.target); } });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal,.reveal-l,.reveal-r').forEach(el => obs.observe(el));
+
+document.getElementById('burger').addEventListener('click', () => {
+  const m = document.getElementById('navLinks');
+  const open = m.style.display === 'flex';
+  m.style.cssText = open ? '' : 'display:flex;flex-direction:column;gap:16px;position:absolute;top:100%;right:0;left:0;padding:20px 40px;background:rgba(249,250,250,.97);backdrop-filter:blur(16px);box-shadow:0 8px 32px rgba(0,0,0,.08);';
+});
+
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const t = document.querySelector(a.getAttribute('href'));
+    if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth' }); }
+  });
+});
+</script>
+
+<!-- CHAT WIDGET PROPIO — sin dependencias, habla directo con el webhook de n8n -->
+<div id="etereo-chat-btn" title="Chatear con nosotros">
+  🦷<div class="badge"></div>
+</div>
+
+<div id="etereo-chat-window">
+  <div id="chat-header">
+    <div id="chat-header-icon">🦷</div>
+    <div id="chat-header-info">
+      <strong>Etéreo Dentist</strong>
+      <span>Asistente virtual · 24/7</span>
+    </div>
+    <button id="chat-close" title="Cerrar">×</button>
+  </div>
+  <div id="chat-messages"></div>
+  <div id="chat-input-area">
+    <input id="chat-input" type="text" placeholder="Escribe tu mensaje..." autocomplete="off" />
+    <button id="chat-send" title="Enviar">
+      <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const WEBHOOK = 'https://matiasgonzales21.app.n8n.cloud/webhook/5927a92d-9189-48d7-8fe3-99b32b4a0e7e/chat';
+  const sessionId = 'sess_' + Math.random().toString(36).slice(2, 11);
+
+  const btn    = document.getElementById('etereo-chat-btn');
+  const win    = document.getElementById('etereo-chat-window');
+  const msgs   = document.getElementById('chat-messages');
+  const input  = document.getElementById('chat-input');
+  const send   = document.getElementById('chat-send');
+  const close  = document.getElementById('chat-close');
+
+  let isOpen = false;
+  let isBusy = false;
+
+  // ── Abrir / cerrar ──
+  function toggleChat() {
+    isOpen = !isOpen;
+    win.classList.toggle('open', isOpen);
+    if (isOpen) {
+      if (msgs.children.length === 0) greet();
+      setTimeout(() => input.focus(), 80);
+    }
+  }
+  btn.addEventListener('click', toggleChat);
+  close.addEventListener('click', toggleChat);
+
+  // Botón "Iniciar conversación" de la sección hero
+  const openBtn = document.getElementById('openChat');
+  if (openBtn) openBtn.addEventListener('click', () => { if (!isOpen) toggleChat(); });
+
+  // ── Greeting inicial ──
+  function greet() {
+    addMsg('bot', '¡Hola! Soy el asistente virtual de Etéreo Dentist 🦷');
+    setTimeout(() => addMsg('bot', '¿En qué puedo ayudarte? Puedo agendar tu cita o responder tus preguntas.'), 600);
+  }
+
+  // ── Agregar mensaje al DOM ──
+  function addMsg(role, text) {
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + role;
+    div.textContent = text;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    return div;
+  }
+
+  // ── Typing indicator ──
+  function showTyping() {
+    const div = document.createElement('div');
+    div.className = 'chat-msg typing';
+    div.id = 'typing-indicator';
+    div.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+  function hideTyping() {
+    const t = document.getElementById('typing-indicator');
+    if (t) t.remove();
+  }
+
+  // ── Enviar mensaje ──
+  async function sendMessage() {
+    const text = input.value.trim();
+    if (!text || isBusy) return;
+
+    isBusy = true;
+    send.disabled = true;
+    input.value = '';
+    input.focus();
+
+    addMsg('user', text);
+    showTyping();
+
+    try {
+      const res = await fetch(WEBHOOK, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sendMessage', chatInput: text, sessionId })
+      });
+
+      hideTyping();
+
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+
+      const data = await res.json();
+      // n8n devuelve el texto en data.output o data.text o el primer campo string
+      const reply = data.output || data.text || data.message ||
+                    (Array.isArray(data) ? data[0]?.output || data[0]?.text : null) ||
+                    'Gracias por tu mensaje. En breve te atendemos.';
+
+      addMsg('bot', reply);
+    } catch (err) {
+      hideTyping();
+      addMsg('bot', 'Hubo un problema al conectar. Por favor intenta de nuevo o llámanos al +56 9 6680 0326.');
+      console.error('Chat error:', err);
+    } finally {
+      isBusy = false;
+      send.disabled = false;
+      input.focus();
+    }
+  }
+
+  send.addEventListener('click', sendMessage);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+})();
+</script>
+
+</body>
+</html>
